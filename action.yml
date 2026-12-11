@@ -152,7 +152,7 @@ runs:
     - name: Install datadog-ci
       uses: DataDog/install-datadog-ci-github-action@6d7f0c7c5402a4b1912055b76970ca76bef71fe5 # v1.0.4
       with:
-        version: v5.12.1
+        version: v5.30.0
 
     - name: Generate and upload SBOM
       shell: bash
