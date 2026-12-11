@@ -100,7 +100,7 @@ runs:
     - name: Install datadog-sbom-generator
       shell: bash
       run: |
-        SBOMGEN_VERSION="1.18.4"
+        SBOMGEN_VERSION="1.19.0"
         tmpdir="$(mktemp -d)"
         SBOMGEN_FILENAME="datadog-sbom-generator_${SBOMGEN_OS}_${SBOMGEN_ARCH}.zip"
         SBOMGEN_RELEASE_BASE="https://github.com/DataDog/datadog-sbom-generator/releases/download/v${SBOMGEN_VERSION}"
@@ -135,7 +135,16 @@ runs:
           exit 1
         fi
 
-        unzip -q "$tmpdir/$SBOMGEN_FILENAME" -d "$DATADOG_SCA_BIN_DIR"
+        if command -v unzip >/dev/null 2>&1; then
+          unzip -q "$tmpdir/$SBOMGEN_FILENAME" -d "$DATADOG_SCA_BIN_DIR"
+        elif command -v powershell.exe >/dev/null 2>&1 && command -v cygpath >/dev/null 2>&1; then
+          # Windows runner images don't always ship unzip in Git Bash
+          powershell.exe -NoProfile -NonInteractive -Command \
+            "\$ErrorActionPreference = 'Stop'; Expand-Archive -LiteralPath '$(cygpath -w "$tmpdir/$SBOMGEN_FILENAME")' -DestinationPath '$(cygpath -w "$DATADOG_SCA_BIN_DIR")' -Force"
+        else
+          echo "::error title=Install failed::no supported unzip tool found"
+          exit 1
+        fi
 
         SBOMGEN_PATH="$DATADOG_SCA_BIN_DIR/datadog-sbom-generator"
         if [ -f "$SBOMGEN_PATH.exe" ]; then
@@ -152,7 +161,7 @@ runs:
     - name: Install datadog-ci
       uses: DataDog/install-datadog-ci-github-action@6d7f0c7c5402a4b1912055b76970ca76bef71fe5 # v1.0.4
       with:
-        version: v5.12.1
+        version: v5.30.0
 
     - name: Generate and upload SBOM
       shell: bash
